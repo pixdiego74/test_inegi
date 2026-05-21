@@ -1,0 +1,16 @@
+{% extends "layout.html" %}
+{% block titulo %}Pagina de Inicio{% endblock %}
+{% block contenido %}
+<h2>Bienvenido a la Pagina de Inicio</h2>
+<p>Esta es la pagina de inicio.</p>
+    <h3>Pagina de Inicio</h3>
+    <ul>
+        {% for num in numeros %} 
+            {% if num % 2 == 0 %}
+                <li>{{ num }} es par</li>
+            {% else %}
+                <li>{{ num }} es impar</li>
+            {% endif %}
+        {% endfor %}
+    </ul>
+{% endblock %}
