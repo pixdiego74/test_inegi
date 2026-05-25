@@ -3,21 +3,170 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>Envío de Email</title>
+    
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 </head>
 <body>
-    <form action="/web/email" method="post">
-        <p>Enviar email electronico</p>
-        <label for="asunto">Asunto</label>
-        <input type="text" name="asunto">
+    <div class="form-container">
+        <p>✉️ Enviar Email Electrónico</p>
+        
+        <!-- Agregar id al formulario para manejarlo con JS -->
+        <form id="emailForm" method="post">
+            <div class="form-group">
+                <label for="asunto">📝 Asunto</label>
+                <input type="text" name="asunto" id="asunto" placeholder="Ej: Consulta sobre el producto" required>
+            </div>
 
-        <label for="email">Email</label>
-        <input type="text" name="email">
+            <div class="form-group">
+                <label for="email">📧 Email</label>
+                <input type="email" name="email" id="email" placeholder="tucorreo@ejemplo.com" required>
+            </div>
 
-        <label for="mensaje">Mensaje</label>
-        <textarea name="mensaje" cols="30" rows="10"></textarea>
+            <div class="form-group">
+                <label for="mensaje">💬 Mensaje</label>
+                <textarea name="mensaje" id="mensaje" cols="30" rows="6" placeholder="Escribe tu mensaje aquí..." required></textarea>
+            </div>
 
-        <input type="submit" value="Enviar email">
-    </form>
+            <button type="submit" class="submit-btn">🚀 Enviar Email</button>
+        </form>
+        
+        <!-- Contenedor para mensajes -->
+        <div id="messageContainer" style="margin-top: 20px;"></div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/animations.js') }}"></script>
+    
+    <script>
+        // Manejar el envío del formulario con AJAX
+        document.getElementById('emailForm').addEventListener('submit', async function(e) {
+            e.preventDefault(); // Evita que el formulario recargue la página
+            
+            // Crear FormData con los datos del formulario
+            const formData = new FormData(this);
+            
+            // Mostrar mensaje de carga
+            const messageDiv = document.getElementById('messageContainer');
+            messageDiv.innerHTML = '<div style="background: #f0f0f0; padding: 10px; border-radius: 8px;">📨 Enviando mensaje...</div>';
+            
+            try {
+                // Enviar datos al servidor
+                const response = await fetch('/web/email', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                
+                // Mostrar mensaje con animación
+                if (result.success) {
+                    messageDiv.innerHTML = `<div style="background: #d4edda; color: #155724; padding: 12px; border-radius: 8px; border-left: 4px solid #28a745;">${result.message}</div>`;
+                    // Limpiar el formulario después del éxito
+                    document.getElementById('emailForm').reset();
+                    
+                    // Animación de éxito
+                    gsap.from(messageDiv, {
+                        duration: 0.5,
+                        y: -20,
+                        opacity: 0,
+                        ease: 'bounce.out'
+                    });
+                } else {
+                    messageDiv.innerHTML = `<div style="background: #f8d7da; color: #721c24; padding: 12px; border-radius: 8px; border-left: 4px solid #dc3545;">${result.message}</div>`;
+                    gsap.from(messageDiv, {
+                        duration: 0.5,
+                        x: -20,
+                        opacity: 0,
+                        ease: 'power2.out'
+                    });
+                }
+                
+                // Hacer desaparecer el mensaje después de 5 segundos
+                setTimeout(() => {
+                    gsap.to(messageDiv, {
+                        duration: 0.5,
+                        opacity: 0,
+                        y: -20,
+                        onComplete: () => messageDiv.innerHTML = ''
+                    });
+                }, 5000);
+                
+            } catch (error) {
+                messageDiv.innerHTML = '<div style="background: #f8d7da; color: #721c24; padding: 12px; border-radius: 8px;">❌ Error de conexión</div>';
+            }
+        });
+    </script>
+
+    <script>
+    // Evitar que Enter envíe el formulario
+    document.querySelectorAll('input, textarea').forEach(element => {
+        element.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();  // Evita el envío
+                // Opcional: mover al siguiente campo
+                const form = this.form;
+                const index = Array.from(form.elements).indexOf(this);
+                if (form.elements[index + 1]) {
+                    form.elements[index + 1].focus();
+                }
+            }
+        });
+    });
+</script>
+
+<script>
+    // Interceptar el envío del formulario
+    document.querySelector('form').addEventListener('submit', async function(e) {
+        e.preventDefault(); // Esto evita que la página recargue
+        
+        // Mostrar mensaje de "enviando..."
+        const btn = this.querySelector('button');
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '📨 Enviando...';
+        btn.disabled = true;
+        
+        // Crear contenedor de mensaje si no existe
+        let msgDiv = document.getElementById('msgResponse');
+        if (!msgDiv) {
+            msgDiv = document.createElement('div');
+            msgDiv.id = 'msgResponse';
+            msgDiv.style.marginTop = '20px';
+            this.parentNode.appendChild(msgDiv);
+        }
+        
+        try {
+            const formData = new FormData(this);
+            const response = await fetch('/web/email', {
+                method: 'POST',
+                body: formData
+            });
+            
+            const result = await response.text();
+            
+            if (result.includes('Mensaje de email enviado')) {
+                msgDiv.innerHTML = '<div style="background: #d4edda; color: #155724; padding: 12px; border-radius: 8px;">✅ ¡Mensaje enviado exitosamente!</div>';
+                this.reset(); // Limpiar formulario
+            } else {
+                msgDiv.innerHTML = '<div style="background: #f8d7da; color: #721c24; padding: 12px; border-radius: 8px;">❌ Error al enviar</div>';
+            }
+            
+            // Animar el mensaje
+            gsap.from(msgDiv, { duration: 0.5, y: -20, opacity: 0 });
+            
+            // Ocultar mensaje después de 4 segundos
+            setTimeout(() => {
+                gsap.to(msgDiv, { duration: 0.5, opacity: 0, y: -20, onComplete: () => msgDiv.innerHTML = '' });
+            }, 4000);
+            
+        } catch (error) {
+            msgDiv.innerHTML = '<div style="background: #f8d7da; color: #721c24; padding: 12px; border-radius: 8px;">❌ Error de conexión</div>';
+        } finally {
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+        }
+    });
+</script>
 </body>
 </html>
+
